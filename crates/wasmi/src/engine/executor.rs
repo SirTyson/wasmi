@@ -231,6 +231,13 @@ impl<'ctx, 'engine> Executor<'ctx, 'engine> {
                 Instr::LocalGet(local_depth) => self.visit_local_get(local_depth),
                 Instr::LocalSet(local_depth) => self.visit_local_set(local_depth),
                 Instr::LocalTee(local_depth) => self.visit_local_tee(local_depth),
+                Instr::LocalGet2(first_depth, second_depth) => {
+                    self.visit_local_get2(first_depth, second_depth)
+                }
+                Instr::LocalGetI32Add(local_depth) => self.visit_local_get_i32_add(local_depth),
+                Instr::LocalGetI64Add(local_depth) => self.visit_local_get_i64_add(local_depth),
+                Instr::LocalGetI32Sub(local_depth) => self.visit_local_get_i32_sub(local_depth),
+                Instr::LocalGetI64Sub(local_depth) => self.visit_local_get_i64_sub(local_depth),
                 Instr::Br(offset) => self.visit_br(offset),
                 Instr::BrIfEqz(offset) => self.visit_br_if_eqz(offset),
                 Instr::BrIfNez(offset) => self.visit_br_if_nez(offset),
@@ -976,6 +983,47 @@ impl<'ctx, 'engine> Executor<'ctx, 'engine> {
         let new_value = self.sp.last();
         self.sp.set_nth_back(local_depth.to_usize(), new_value);
         self.next_instr()
+    }
+
+    #[inline(always)]
+    fn visit_local_get2(&mut self, first_depth: LocalDepth, second_depth: LocalDepth) {
+        let value = self.sp.nth_back(first_depth.to_usize());
+        self.sp.push(value);
+        let value = self.sp.nth_back(second_depth.to_usize());
+        self.sp.push(value);
+        self.next_instr_at(2)
+    }
+
+    #[inline(always)]
+    fn visit_local_get_i32_add(&mut self, local_depth: LocalDepth) {
+        let value = self.sp.nth_back(local_depth.to_usize());
+        self.sp.push(value);
+        self.sp.eval_top2(UntypedValue::i32_add);
+        self.next_instr_at(2)
+    }
+
+    #[inline(always)]
+    fn visit_local_get_i64_add(&mut self, local_depth: LocalDepth) {
+        let value = self.sp.nth_back(local_depth.to_usize());
+        self.sp.push(value);
+        self.sp.eval_top2(UntypedValue::i64_add);
+        self.next_instr_at(2)
+    }
+
+    #[inline(always)]
+    fn visit_local_get_i32_sub(&mut self, local_depth: LocalDepth) {
+        let value = self.sp.nth_back(local_depth.to_usize());
+        self.sp.push(value);
+        self.sp.eval_top2(UntypedValue::i32_sub);
+        self.next_instr_at(2)
+    }
+
+    #[inline(always)]
+    fn visit_local_get_i64_sub(&mut self, local_depth: LocalDepth) {
+        let value = self.sp.nth_back(local_depth.to_usize());
+        self.sp.push(value);
+        self.sp.eval_top2(UntypedValue::i64_sub);
+        self.next_instr_at(2)
     }
 
     #[inline(always)]

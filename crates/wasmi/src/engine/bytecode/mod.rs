@@ -38,6 +38,11 @@ pub enum Instruction {
     LocalGet(LocalDepth),
     LocalSet(LocalDepth),
     LocalTee(LocalDepth),
+    LocalGet2(LocalDepth, LocalDepth),
+    LocalGetI32Add(LocalDepth),
+    LocalGetI64Add(LocalDepth),
+    LocalGetI32Sub(LocalDepth),
+    LocalGetI64Sub(LocalDepth),
     /// An unconditional branch.
     Br(BranchOffset),
     /// Branches if the top-most stack value is equal to zero.

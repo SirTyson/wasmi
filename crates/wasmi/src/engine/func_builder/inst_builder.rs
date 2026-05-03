@@ -198,8 +198,40 @@ impl InstructionsBuilder {
         local_stack_height: usize,
     ) -> Result<(), TranslationError> {
         self.update_branch_offsets()?;
+        self.fuse_superinstructions();
         engine.init_func(func, len_locals, local_stack_height, self.insts.drain(..));
         Ok(())
+    }
+
+    /// Fuses deterministic, infallible straight-line instruction pairs.
+    fn fuse_superinstructions(&mut self) {
+        let mut index = 0;
+        while index + 1 < self.insts.len() {
+            let fused = match (self.insts[index], self.insts[index + 1]) {
+                (Instruction::LocalGet(first), Instruction::LocalGet(second)) => {
+                    Some(Instruction::LocalGet2(first, second))
+                }
+                (Instruction::LocalGet(local), Instruction::I32Add) => {
+                    Some(Instruction::LocalGetI32Add(local))
+                }
+                (Instruction::LocalGet(local), Instruction::I64Add) => {
+                    Some(Instruction::LocalGetI64Add(local))
+                }
+                (Instruction::LocalGet(local), Instruction::I32Sub) => {
+                    Some(Instruction::LocalGetI32Sub(local))
+                }
+                (Instruction::LocalGet(local), Instruction::I64Sub) => {
+                    Some(Instruction::LocalGetI64Sub(local))
+                }
+                _ => None,
+            };
+            if let Some(inst) = fused {
+                self.insts[index] = inst;
+                index += 2;
+            } else {
+                index += 1;
+            }
+        }
     }
 
     /// Updates the branch offsets of all branch instructions inplace.
